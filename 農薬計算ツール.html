@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>農薬希釈計算ツール</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&display=swap');
+
+  :root {
+    --green: #2d6a2d;
+    --green-light: #4a9e4a;
+    --green-pale: #e8f5e8;
+    --accent: #e07b00;
+    --accent-light: #fef3e2;
+    --border: #b5d5b5;
+    --text: #1a2e1a;
+    --muted: #6b896b;
+    --bg: #f4faf4;
+    --white: #ffffff;
+    --shadow: 0 2px 12px rgba(45,106,45,0.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'BIZ UDGothic', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 48px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 6px;
+    letter-spacing: 0.04em;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  /* タブ */
+  .tabs {
+    display: flex;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    margin-bottom: 22px;
+  }
+  .tab {
+    flex: 1;
+    padding: 12px 4px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    background: var(--white);
+    color: var(--muted);
+    border: none;
+    transition: background 0.2s, color 0.2s;
+    line-height: 1.35;
+    font-family: inherit;
+  }
+  .tab.active {
+    background: var(--green);
+    color: #fff;
+  }
+  .tab:not(:last-child) {
+    border-right: 2px solid var(--border);
+  }
+
+  /* カード */
+  .card {
+    background: var(--white);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 22px 18px 20px;
+    margin-bottom: 16px;
+    border: 1.5px solid var(--border);
+  }
+
+  .formula-banner {
+    background: var(--green-pale);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 18px;
+    font-size: 0.82rem;
+    color: var(--green);
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.02em;
+  }
+
+  .field-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .field-label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text);
+    min-width: 84px;
+    white-space: nowrap;
+  }
+  .field-unit {
+    font-size: 0.85rem;
+    color: var(--muted);
+    white-space: nowrap;
+    min-width: 30px;
+  }
+  input[type="number"] {
+    flex: 1;
+    padding: 10px 12px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--bg);
+    outline: none;
+    transition: border 0.18s;
+    min-width: 0;
+  }
+  input[type="number"]:focus {
+    border-color: var(--green-light);
+    background: #fff;
+  }
+
+  .calc-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 4px;
+    letter-spacing: 0.04em;
+    transition: background 0.18s, transform 0.1s;
+  }
+  .calc-btn:active { transform: scale(0.98); background: var(--green-light); }
+
+  .result-box {
+    background: var(--accent-light);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 16px 14px;
+    margin-top: 16px;
+    display: none;
+  }
+  .result-box.show { display: block; }
+  .result-label {
+    font-size: 0.8rem;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 4px;
+    letter-spacing: 0.04em;
+  }
+  .result-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--green);
+    letter-spacing: 0.02em;
+  }
+  .result-value span {
+    font-size: 1rem;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+  .result-note {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .error-box {
+    background: #fff0f0;
+    border: 1.5px solid #e05555;
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: #c0392b;
+    font-size: 0.82rem;
+    margin-top: 14px;
+    display: none;
+  }
+  .error-box.show { display: block; }
+
+  .clear-btn {
+    width: 100%;
+    padding: 9px;
+    background: none;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background 0.15s;
+  }
+  .clear-btn:hover { background: var(--green-pale); }
+
+  .info-note {
+    font-size: 0.74rem;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 8px;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+</style>
+</head>
+<body>
+
+<h1>🌿 農薬希釈計算ツール</h1>
+<p class="subtitle">液剤・水和剤の希釈倍率・薬量・液量を双方向で計算</p>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab(0)">💧 投入薬量を求める<br><small>（希釈倍率×液量→薬量）</small></button>
+  <button class="tab" onclick="switchTab(1)">🔄 希釈倍率を逆算<br><small>（薬量×液量→倍率）</small></button>
+  <button class="tab" onclick="switchTab(2)">📦 作る液量を求める<br><small>（薬量×倍率→液量）</small></button>
+</div>
+
+<!-- パネル1：薬量を求める -->
+<div class="panel active" id="panel0">
+  <div class="card">
+    <div class="formula-banner">投入薬量 (ml/g) ＝ 作る液量 (L) × 1000 ÷ 希釈倍率</div>
+    <div class="field-row">
+      <span class="field-label">希釈倍率</span>
+      <input type="number" id="p0_rate" placeholder="例: 1000" min="1">
+      <span class="field-unit">倍</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">作る液量</span>
+      <input type="number" id="p0_vol" placeholder="例: 5" min="0.01" step="0.1">
+      <span class="field-unit">L</span>
+    </div>
+    <button class="calc-btn" onclick="calc0()">＝　計算する</button>
+    <div class="result-box" id="p0_result">
+      <div class="result-label">▶ 投入薬量</div>
+      <div class="result-value" id="p0_val">—<span>ml / g</span></div>
+      <div class="result-note" id="p0_note"></div>
+    </div>
+    <div class="error-box" id="p0_err">入力値を確認してください。</div>
+    <button class="clear-btn" onclick="clearPanel(0)">クリア</button>
+  </div>
+  <p class="info-note">※ 計算結果は小数点以下を四捨五入。極少量は早見表をご参照ください。</p>
+</div>
+
+<!-- パネル2：希釈倍率を逆算 -->
+<div class="panel" id="panel1">
+  <div class="card">
+    <div class="formula-banner">希釈倍率 ＝ 作る液量 (L) × 1000 ÷ 投入薬量 (ml/g)</div>
+    <div class="field-row">
+      <span class="field-label">投入薬量</span>
+      <input type="number" id="p1_drug" placeholder="例: 5" min="0.01" step="0.1">
+      <span class="field-unit">ml/g</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">作る液量</span>
+      <input type="number" id="p1_vol" placeholder="例: 5" min="0.01" step="0.1">
+      <span class="field-unit">L</span>
+    </div>
+    <button class="calc-btn" onclick="calc1()">＝　逆算する</button>
+    <div class="result-box" id="p1_result">
+      <div class="result-label">▶ 希釈倍率</div>
+      <div class="result-value" id="p1_val">—<span>倍</span></div>
+      <div class="result-note" id="p1_note"></div>
+    </div>
+    <div class="error-box" id="p1_err">入力値を確認してください。</div>
+    <button class="clear-btn" onclick="clearPanel(1)">クリア</button>
+  </div>
+  <p class="info-note">※ 使用した薬量と液量から、実際の希釈倍率を逆算します。</p>
+</div>
+
+<!-- パネル3：液量を求める -->
+<div class="panel" id="panel2">
+  <div class="card">
+    <div class="formula-banner">作る液量 (L) ＝ 投入薬量 (ml/g) × 希釈倍率 ÷ 1000</div>
+    <div class="field-row">
+      <span class="field-label">投入薬量</span>
+      <input type="number" id="p2_drug" placeholder="例: 5" min="0.01" step="0.1">
+      <span class="field-unit">ml/g</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">希釈倍率</span>
+      <input type="number" id="p2_rate" placeholder="例: 1000" min="1">
+      <span class="field-unit">倍</span>
+    </div>
+    <button class="calc-btn" onclick="calc2()">＝　計算する</button>
+    <div class="result-box" id="p2_result">
+      <div class="result-label">▶ 作れる液量</div>
+      <div class="result-value" id="p2_val">—<span>L</span></div>
+      <div class="result-note" id="p2_note"></div>
+    </div>
+    <div class="error-box" id="p2_err">入力値を確認してください。</div>
+    <button class="clear-btn" onclick="clearPanel(2)">クリア</button>
+  </div>
+  <p class="info-note">※ 手元の薬量からどれだけの散布液が作れるかを計算します。</p>
+</div>
+
+<script>
+function switchTab(n) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', i===n));
+  document.querySelectorAll('.panel').forEach((p,i) => p.classList.toggle('active', i===n));
+}
+
+function showResult(id, val, note) {
+  document.getElementById(id+'_result').classList.add('show');
+  document.getElementById(id+'_val').innerHTML = val;
+  if(note) document.getElementById(id+'_note').textContent = note;
+  document.getElementById(id+'_err').classList.remove('show');
+}
+function showError(id, msg) {
+  document.getElementById(id+'_result').classList.remove('show');
+  document.getElementById(id+'_err').textContent = msg;
+  document.getElementById(id+'_err').classList.add('show');
+}
+function clearPanel(n) {
+  const id = 'p'+n;
+  ['_rate','_vol','_drug'].forEach(s => {
+    const el = document.getElementById(id+s);
+    if(el) el.value = '';
+  });
+  document.getElementById(id+'_result').classList.remove('show');
+  document.getElementById(id+'_err').classList.remove('show');
+}
+
+function calc0() {
+  const rate = parseFloat(document.getElementById('p0_rate').value);
+  const vol  = parseFloat(document.getElementById('p0_vol').value);
+  if(!rate || !vol || rate <= 0 || vol <= 0) { showError('p0','希釈倍率と液量を正しく入力してください。'); return; }
+  const drug = vol * 1000 / rate;
+  const rounded = Math.round(drug * 10) / 10;
+  showResult('p0',
+    `${rounded}<span>ml / g</span>`,
+    `${vol}L の散布液に ${rounded} ml（g）混ぜてください。`
+  );
+}
+
+function calc1() {
+  const drug = parseFloat(document.getElementById('p1_drug').value);
+  const vol  = parseFloat(document.getElementById('p1_vol').value);
+  if(!drug || !vol || drug <= 0 || vol <= 0) { showError('p1','薬量と液量を正しく入力してください。'); return; }
+  const rate = vol * 1000 / drug;
+  const rounded = Math.round(rate);
+  showResult('p1',
+    `${rounded}<span>倍</span>`,
+    `実際の希釈倍率は約 ${rounded} 倍です。`
+  );
+}
+
+function calc2() {
+  const drug  = parseFloat(document.getElementById('p2_drug').value);
+  const rate  = parseFloat(document.getElementById('p2_rate').value);
+  if(!drug || !rate || drug <= 0 || rate <= 0) { showError('p2','薬量と希釈倍率を正しく入力してください。'); return; }
+  const vol = drug * rate / 1000;
+  const rounded = Math.round(vol * 100) / 100;
+  showResult('p2',
+    `${rounded}<span>L</span>`,
+    `${drug} ml（g）で ${rounded} L の散布液が作れます。`
+  );
+}
+
+// Enterキーで計算
+document.addEventListener('keydown', e => {
+  if(e.key === 'Enter') {
+    const active = document.querySelector('.panel.active');
+    if(active) active.querySelector('.calc-btn').click();
+  }
+});
+</script>
+</body>
+</html>
